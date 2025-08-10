@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Features - For You</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .log { 
+            font-family: monospace; 
+            font-size: 12px; 
+            background: #1a1a1a; 
+            color: #00ff00; 
+            padding: 10px; 
+            height: 200px; 
+            overflow-y: auto; 
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .status { padding: 5px; margin: 5px; border-radius: 3px; }
+        .status.ready { background: #d4edda; color: #155724; }
+        .status.loading { background: #fff3cd; color: #856404; }
+        .status.error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6">Feature Debug Console</h1>
+        
+        <!-- Status Panel -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Manager Status</h2>
+            <div class="grid grid-cols-3 gap-4">
+                <div id="avatar-status" class="status loading">Avatar Manager: Loading...</div>
+                <div id="font-status" class="status loading">Font Manager: Loading...</div>
+                <div id="journal-status" class="status loading">Journal Manager: Loading...</div>
+            </div>
+        </div>
+
+        <!-- Test Buttons -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Test Features</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button onclick="testAvatarSelection()" class="bg-purple-500 text-white px-4 py-2 rounded">
+                    Test Avatar 🎭
+                </button>
+                <button onclick="testFontSelection()" class="bg-blue-500 text-white px-4 py-2 rounded">
+                    Test Fonts ✍️
+                </button>
+                <button onclick="testJournal()" class="bg-green-500 text-white px-4 py-2 rounded">
+                    Test Journal 📔
+                </button>
+                <button onclick="clearLogs()" class="bg-gray-500 text-white px-4 py-2 rounded">
+                    Clear Logs 🧹
+                </button>
+            </div>
+        </div>
+
+        <!-- Console Logs -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-xl font-semibold mb-4">Console Output</h2>
+            <div id="console-log" class="log"></div>
+        </div>
+
+        <!-- Back to Main -->
+        <div class="text-center mt-6">
+            <a href="index.html" class="bg-blue-600 text-white px-6 py-3 rounded-lg">Back to Main App</a>
+        </div>
+    </div>
+
+    <!-- Include modules -->
+    <script src="config.js"></script>
+    <script type="module" src="src/modules/avatar-manager.js"></script>
+    <script type="module" src="src/modules/font-manager.js"></script>
+    <script type="module" src="src/modules/journal-manager.js"></script>
+
+    <script>
+        // Console logging
+        const logElement = document.getElementById('console-log');
+        const originalLog = console.log;
+        const originalError = console.error;
+        
+        function logToPage(message, type = 'log') {
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#ff6b6b' : '#00ff00';
+            logElement.innerHTML += `<div style="color: ${color}">[${timestamp}] ${message}</div>`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            logToPage(args.join(' '));
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            logToPage(args.join(' '), 'error');
+        };
+
+        // Status tracking
+        const status = {
+            avatar: false,
+            font: false,
+            journal: false
+        };
+
+        function updateStatus(manager, ready) {
+            status[manager] = ready;
+            const element = document.getElementById(`${manager}-status`);
+            if (ready) {
+                element.className = 'status ready';
+                element.textContent = `${manager.charAt(0).toUpperCase() + manager.slice(1)} Manager: Ready ✅`;
+            } else {
+                element.className = 'status error';
+                element.textContent = `${manager.charAt(0).toUpperCase() + manager.slice(1)} Manager: Failed ❌`;
+            }
+        }
+
+        // Listen for manager ready events
+        window.addEventListener('avatar-manager-ready', () => {
+            console.log('🎭 Avatar manager ready event received');
+            updateStatus('avatar', true);
+        });
+
+        window.addEventListener('font-manager-ready', () => {
+            console.log('✍️ Font manager ready event received');
+            updateStatus('font', true);
+        });
+
+        window.addEventListener('journal-manager-ready', () => {
+            console.log('📔 Journal manager ready event received');
+            updateStatus('journal', true);
+        });
+
+        // Test functions
+        function testAvatarSelection() {
+            console.log('🧪 Testing avatar selection...');
+            if (window.avatarManager) {
+                console.log('✅ Avatar manager available');
+                try {
+                    if (window.avatarManager.hasSelectedAvatar()) {
+                        console.log('ℹ️ Avatar already selected:', window.avatarManager.getCurrentAvatar().name);
+                        alert('Avatar already selected: ' + window.avatarManager.getCurrentAvatar().name);
+                    } else {
+                        window.avatarManager.promptAvatarSelection();
+                        console.log('✅ Avatar selection modal opened');
+                    }
+                } catch (error) {
+                    console.error('❌ Avatar test failed:', error);
+                }
+            } else {
+                console.error('❌ Avatar manager not available');
+                alert('Avatar manager not loaded yet');
+            }
+        }
+
+        function testFontSelection() {
+            console.log('🧪 Testing font selection...');
+            if (window.fontManager) {
+                console.log('✅ Font manager available');
+                try {
+                    window.fontManager.showFontSelector();
+                    console.log('✅ Font selection modal opened');
+                } catch (error) {
+                    console.error('❌ Font test failed:', error);
+                }
+            } else {
+                console.error('❌ Font manager not available');
+                alert('Font manager not loaded yet');
+            }
+        }
+
+        function testJournal() {
+            console.log('🧪 Testing journal...');
+            if (window.journalManager) {
+                console.log('✅ Journal manager available');
+                try {
+                    window.journalManager.showJournalInterface();
+                    console.log('✅ Journal interface opened');
+                } catch (error) {
+                    console.error('❌ Journal test failed:', error);
+                }
+            } else {
+                console.error('❌ Journal manager not available');
+                alert('Journal manager not loaded yet');
+            }
+        }
+
+        function clearLogs() {
+            logElement.innerHTML = '';
+            console.log('🧹 Logs cleared');
+        }
+
+        // Initial log
+        console.log('🚀 Debug page loaded, waiting for managers...');
+        
+        // Check for managers every second and log status
+        setInterval(() => {
+            const avatarOk = !!window.avatarManager;
+            const fontOk = !!window.fontManager;
+            const journalOk = !!window.journalManager;
+            
+            if (avatarOk && fontOk && journalOk && !window.allManagersChecked) {
+                window.allManagersChecked = true;
+                console.log('🎉 All managers are available!');
+                console.log('📊 Manager objects:', {
+                    avatar: !!window.avatarManager,
+                    font: !!window.fontManager,
+                    journal: !!window.journalManager
+                });
+            }
+        }, 1000);
+
+        // Global notification function
+        window.showNotification = function(message, type, duration) {
+            console.log(`📢 Notification (${type}): ${message}`);
+            alert(message);
+        };
+    </script>
+</body>
+</html>
